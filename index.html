@@ -31,6 +31,16 @@
     <!-- FULL-SCREEN WEBGL CANVAS (Fades in when unlocked) -->
     <canvas id="c" class="fixed inset-0 w-screen h-screen block opacity-0 pointer-events-none transition-opacity duration-[1200ms] ease-in-out"></canvas>
 
+    <!-- TELEPORT TO BOTTOM BUTTON (Visible only when unlocked) -->
+    <button
+        id="go-to-bottom-btn"
+        type="button"
+        aria-label="Go to bottom"
+        class="hidden fixed top-4 right-4 z-20 px-3.5 py-2 bg-black text-white text-[11px] tracking-[0.2em] uppercase border border-white/60 rounded-none mix-blend-difference hover:bg-white hover:text-black transition-colors focus:outline-none"
+    >
+        ↓ Bottom
+    </button>
+
     <!-- UNLOCKED CONTENT (Direct sibling of canvas with mix-blend-difference, NO isolating z-index/opacity/transform) -->
     <div id="reveal-text" class="hidden relative w-full min-h-screen flex-col items-center justify-start gap-12 px-6 sm:px-10 py-12 sm:py-20 bg-transparent text-white mix-blend-difference">
         <!-- Inverted plasma text heading -->
@@ -43,7 +53,7 @@
             </p>
         </div>
 
-        <!-- All 3 fetched files merged seamlessly into one centered column -->
+        <!-- All fetched files merged seamlessly into one centered column -->
         <div id="files-container" class="w-full max-w-4xl flex flex-col items-center gap-8 pb-24 text-center"></div>
     </div>
 
@@ -93,6 +103,7 @@
         const canvas = document.getElementById('c');
         const revealText = document.getElementById('reveal-text');
         const filesContainer = document.getElementById('files-container');
+        const goToBottomBtn = document.getElementById('go-to-bottom-btn');
 
         // External text files to fetch directly from the browser upon unlocking
         const REMOTE_FILES = [
@@ -128,6 +139,28 @@
 
         let unlocked = false;
 
+        // Instant "teleport" to the very bottom of the page
+        goToBottomBtn.addEventListener('click', () => {
+            const html = document.documentElement;
+            const prevBehavior = html.style.scrollBehavior;
+            html.style.scrollBehavior = 'auto';
+
+            const targetY = Math.max(
+                document.body.scrollHeight,
+                html.scrollHeight,
+                document.body.offsetHeight,
+                html.offsetHeight
+            );
+
+            window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
+            document.body.scrollTop = targetY;
+            html.scrollTop = targetY;
+
+            requestAnimationFrame(() => {
+                html.style.scrollBehavior = prevBehavior;
+            });
+        });
+
         // Clear error message on typing
         passwordInput.addEventListener('input', () => {
             errorMsg.classList.remove('opacity-100');
@@ -149,7 +182,7 @@
                 // Start WebGL shader immediately behind the gate
                 startShader();
 
-                // Fetch and render the 3 remote text files inside the browser
+                // Fetch and render the remote text files inside the browser
                 loadRemoteFiles();
 
                 // Enable natural full-page scrolling and reveal unlocked content with mix-blend-difference
@@ -157,6 +190,7 @@
                 document.body.classList.add('overflow-y-auto');
                 revealText.classList.remove('hidden');
                 revealText.classList.add('flex');
+                goToBottomBtn.classList.remove('hidden');
 
                 // Crossfade: fade out lock screen (on top) and fade in WebGL canvas behind it over 1.2s
                 lockScreen.classList.add('pointer-events-none', 'opacity-0');
